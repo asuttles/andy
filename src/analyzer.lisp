@@ -78,6 +78,7 @@ Raises an error if the name is already defined in this scope."
 		  (lookup-symbol name)	     ; User Defined Function 
 		  (lookup-builtin name))))   ; Built-In Function
     (setf (funcall-binding f) symbol)
+
     ;; Check function scope
     (unless symbol
       (error "Semantic Error: Call of func ~A not in scope or not defined." name))

@@ -67,10 +67,10 @@ fi
 echo "Building SBCL standalone executable: $EXE_NAME"
 
 "$SBCL_EXEC" --no-sysinit \
-	     --eval "(load \"$HOME/quicklisp/setup.lisp\")" \
+	     --eval "(load \"~/quicklisp/setup.lisp\")" \
 	     --eval "(ql:quickload :$PROJECT_NAME)" \
              --eval "(sb-ext:save-lisp-and-die \"$EXE_NAME\" :toplevel #'$MAIN_FUNCTION :executable t)" \
-          --eval "(quit)"
+             --eval "(quit)"
 
 # -----------------------
 # 4. Install the executable
