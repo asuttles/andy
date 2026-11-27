@@ -66,6 +66,35 @@ fun p2k(int x) :void
       reset();
    end
 
+
+fun k2m(int x) :void
+
+   float distance;
+
+   begin
+      setSigDigits(1);
+      write "Enter distance in Kilometers ";
+      read distance;
+      distance := distance * 0.621371;
+      write " > ";
+      write distance;
+      write " miles";
+   end
+
+fun m2k(int x) :void
+
+   float distance;
+
+   begin
+      setSigDigits(1);
+      write "Enter distance in miles ";
+      read distance;
+      distance := distance / 0.621371;
+      write " > ";
+      write distance;
+      write " kilometers";
+   end
+
 begin
    cls();
    write "Unit Conversion Program ---"; writeNL; writeNL;
@@ -74,6 +103,8 @@ begin
    write "  2) Fahrenheit to Celsius"; writeNL;
    write "  3) Kilogram to Pounds"; writeNL;
    write "  4) Pounds to Kilograms"; writeNL;
+   write "  5) Kilometers to Miles"; writeNL;
+   write "  6) Miles to Kilometers"; writeNL;
    write "  0) Exit"; writeNL;
    write "  > ";
    read choice; writeNL;
@@ -89,6 +120,10 @@ begin
 	    k2p(1);
       case 4:
 	    p2k(1);
+      case 5:
+            k2m(1);
+      case 6:
+            m2k(1);
       default:
             write "Invalid Choice";
    writeNL;

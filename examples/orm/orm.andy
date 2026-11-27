@@ -3,7 +3,7 @@ program orm
 const float RND = 5.0;
 
 int reps;
-float weight, orm, scale, prcnt;
+float weight, orm, prcnt;
 
 // Round Weight X to 'RND' units
 fun round(float x) :float

@@ -3,7 +3,7 @@
 
 ANDY COMPILER
 
-Andy's ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
+Andy's (sort of)ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
 
 * Original Goals
 - Implement a PL/0 compiler with a real AST representation.
@@ -70,6 +70,7 @@ Andy's ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
 + Built-In Math Operators: sqrt, int2float, float2int, abs, pow, neg, min, max, ceil, floor
 + Test negative integers and floats
 + Bounds checking for array references and assigns
++ Modules
 *** Improved Error Messages
    1) Create a location struct with line/column properties
    2) Add location slot to the AST nodes
@@ -92,107 +93,181 @@ Andy's ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
 + Floating Point Math operations (pow, sin, cos, ln, exp, abs, sqrt, floor, ceil)  
 + Termainl Commands (cls)
 * Andy EBNF
-#+begin_src ebnf
-
-  (* --- Lexical Elements --- *)
-  letter        = "A" | ... | "Z" | "a" | ... | "z" ;
-  digit         = "0" | ... | "9" ;
-  identifier    = letter { letter | digit | "_" } ;
-  integer       = digit { digit } ;
-  float         = digit { digit } "." digit { digit } ;
-  number        = float | integer ;
-  string-lit    = '"' { printable-character - '"' } '"' ;
-  comment       = "//" { any-character - newline } newline ;
-
-  (* --- Program --- *)
-  program       = "program" program-type block "." ;
-  program-type  = "int" | "float" | "void" ;
-  block         = [ constant-declarations ]
-                  { variable-declaration }
-                  { function-declaration }
-                  statement ;
-
-  (* --- Declarations --- *)
-  constant-declarations = "const" typed-const { "," typed-const } ";" ;
-  typed-const           = type identifier "=" literal ;
-
-  variable-declaration  = type var-list ";" ;
-  var-list              = var-decl { "," var-decl } ;
-  var-decl              = identifier [ "[" integer "]" ] ;
-  type                  = "int" | "float" | "string" ;
-  literal               = number | string-lit ;
-
-  (* --- Functions --- *)
-  function-declaration  = "fun" identifier "(" [ parameter-list ] ")"
-                          [ ":" type ]
-                          block ";" ;
-   
-  parameter-list        = parameter { "," parameter } ;
-  parameter             = type identifier ;
-
-  (* --- Statements --- *)
-  statement =
-        assignment
-      | call
-      | compound-statement
-      | if-statement
-      | while-statement
-      | for-statement
-      | switch-statement
-      | break-statement
-      | return-statement
-      | ε ;
-
-  assignment            = identifier [ "[" expression "]" ] ":=" expression ";" ;
-  call                  = identifier "(" [ argument-list ] ")" ";" ;
-  argument-list         = expression { "," expression } ;
-
-  compound-statement    = "begin" statement { statement } "end" ;
-  break-statement       = "break" ";" ;
-  return-statement      = "return" [ expression ] ";" ;
 
 
-  (* --- Flow Control --- *)
-  if-statement          = "if" condition "then" statement
-                          [ "else" statement ] ;
+#+begin_example
 
-  while-statement       = "while" condition "do" statement ;
+(* ====================================================== *)
+(*          Andy Programming Language EBNF                *)
+(* ====================================================== *)
 
-  for-statement         = "for" "(" [ assignment ] ";"
-                                   [ condition ] ";"
-                                   [ assignment ] ")"
-                          statement ;
+(* --- 1. Lexical Elements --- *)
 
-  switch-statement      = "switch" "(" expression ")"
-                          { case-clause }
-                          [ default-clause ]
-                          "end" ;
+letter        = "A" | ... | "Z" | "a" | ... | "z" ;
+digit         = "0" | ... | "9" ;
 
-  case-clause           = "case" integer ":" { statement } ;
-  default-clause        = "default" ":" { statement } ;
-         
+identifier    = letter { letter | digit | "_" } ;
 
-  (* --- Conditions --- *)
-  condition = expression relop expression ;
-  relop     = "=" | "≠" | "<" | "≤" | ">" | "≥" ;
+integer       = digit { digit } ;
+float         = digit { digit } "." digit { digit } ;
+number        = float | integer ;
 
-    
-  (* --- Expressions --- *)
-  expression            = logical-term { ("or" | "xor") logical-term } ;
-  logical-term          = logical-factor { "and" logical-factor } ;
-  logical-factor        = simple-expression [ relop simple-expression ] ;
+string-lit    = '"' { printable-character - '"' } '"' ;
 
-  relop                 = "=" | "≠" | "<" | "≤" | ">" | "≥" ;
+comment = "//" { any-character - newline } [ newline ] ;
 
-  simple-expression     = term { ("+" | "-") term } ;
-  term                  = factor { ("*" | "/") factor } ;
 
-  factor                = identifier [ "[" expression "]" ]
-                        | number
-                        | string-lit
-                        | "(" expression ")"
-                        | ("+" | "-" | "not") factor ;
-#+end_src
+(* --- 2. Program Structure --- *)
+
+program       = "program" identifier block "." ;
+
+block         = [ constant-declarations ]
+                { variable-declaration }
+                { function-declaration }
+                compound-statement ;
+
+
+(* --- 3. Declarations --- *)
+
+constant-declarations =
+                "const" typed-const { "," typed-const } ";" ;
+
+typed-const   = type identifier "=" literal ;
+
+variable-declaration =
+                type var-list ";" ;
+
+var-list      = var-decl { "," var-decl } ;
+
+var-decl      = identifier [ "[" integer "]" ] ;
+
+type          = "int" | "float" | "str" ;
+
+literal       = number | string-lit ;
+
+
+(* --- 4. Functions --- *)
+
+function-declaration =
+                "fun" identifier "(" [ parameter-list ] ")"
+                ":" return-type
+                function-body ;
+
+return-type   = type | "void" ;
+
+function-body = { variable-declaration }
+                compound-statement ;
+
+parameter-list =
+                parameter { "," parameter } ;
+
+parameter     = type identifier ;
+
+
+(* --- 5. Statements --- *)
+
+statement     = assignment
+              | call
+              | compound-statement
+              | if-statement
+              | while-statement
+              | for-statement
+              | switch-statement
+              | break-statement
+              | return-statement
+              | read-statement
+              | write-statement
+              | writeln-statement ;
+
+assignment    = variable-reference ":=" expression ";" ;
+
+function-call = identifier "(" [ argument-list ] ")" ;
+
+call          = function-call ";" ;
+
+argument-list = expression { "," expression } ;
+
+compound-statement =
+                "begin" statement { statement } "end" ;
+
+break-statement =
+                "break" ";" ;
+
+return-statement =
+                "return" [ expression ] ";" ;
+
+read-statement =
+                "read" variable-reference ";" ;
+
+write-statement =
+                "write" expression { "," expression } ";" ;
+
+writeln-statement =
+                "writeNL" ";" ;
+
+variable-reference =
+                identifier [ "[" expression "]" ] ;
+
+
+(* --- 6. Flow Control --- *)
+
+if-statement  = "if" condition "then" statement
+                [ "else" statement ] ;
+
+while-statement =
+                "while" condition "do" statement ;
+
+for-statement =
+                "for" "(" [ for-assignment ] ";"
+                         [ condition ] ";"
+                         [ for-assignment ] ")"
+                statement ;
+
+for-assignment =
+                variable-reference ":=" expression ;
+
+switch-statement =
+                "switch" "(" expression ")"
+                case-clause { case-clause }
+                [ default-clause ]
+                "end" ";" ;
+
+case-clause   = "case" integer ":" statement { statement } ;
+
+default-clause =
+                "default" ":" statement { statement } ;
+
+
+(* --- 7. Conditions --- *)
+
+condition     = expression ;
+
+
+(* --- 8. Expressions --- *)
+
+expression    = logical-term { ("or" | "xor") logical-term } ;
+
+logical-term  = logical-factor { "and" logical-factor } ;
+
+logical-factor =
+                simple-expression [ relop simple-expression ] ;
+
+relop         = "=" | "#" | "<" | "<=" | ">" | ">=" ;
+
+simple-expression =
+                term { ("+" | "-") term } ;
+
+term          = factor { ("*" | "/" | "%") factor } ;
+
+factor        = variable-reference
+              | function-call
+              | number
+              | string-lit
+              | "(" expression ")"
+              | ("+" | "-") factor ;
+
+#+end_example
+
 * Andy's WASM Runtime Memory Model
 ** Strategy
 
@@ -574,3 +649,11 @@ net.write(conn, data)
 data := net.read(conn)
 net.close(conn)
 ** Chip-8 Emulator
+* TODO - Bugs to Fix
+- Switch ends with a "end;" statement
+- Function calls can have empty arguments.
+- Update stuff to add
+  + Double check the improved error messages    
+- AI check symantic analysis and parser
+- Warn if variable is declared, but never used
+  
