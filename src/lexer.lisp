@@ -2,6 +2,7 @@
   (:use :cl :uiop)
   (:export
    :read-file
+   :token
    :tokenize 
    :token-type
    :token-lexeme

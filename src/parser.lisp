@@ -251,6 +251,8 @@ default: <statement>"
 		 (expect-token parser :rparen)
 		 (parse-cases parser)))
 	(default (parse-default parser)))
+    (expect-token parser :end)
+    (expect-token parser :semicolon)    
     (make-instance 'switch-statement
 		   :selector sel
 		   :cases cases
@@ -290,7 +292,9 @@ default: <statement>"
       (expect-token parser :rparen)
       (make-instance 'function-call
 		     :symbol symbol
-		     :args (nreverse args)))))
+		     :args (if args
+			       (nreverse args)
+			       '(:void))))))
 
 ;;; Expression Factors
 (defun parse-factor (parser)
@@ -552,7 +556,10 @@ where the expression is formed by 'lhs OR rhs'."
 		    (token-lexeme tok)))
 	   (if (eq typ :comma)
 	       (advance-token parser))))
-    (nreverse params)))
+    (if params 
+	(nreverse params)
+	(list (make-instance 'andy.ast:identifier
+			     :symbol "param" :type :void)))))
 			 
 
 ;;; Block - Functions

@@ -37,8 +37,8 @@
     ("underline"    :params (:void)          :type :void  :runtime "andy_underline")
     ("blink"        :params (:void)          :type :void  :runtime "andy_blink")
     ("reverse"      :params (:void)          :type :void  :runtime "andy_reverse")
-    ("setFGrgb"    :params (:int :int :int) :type :void  :runtime "andy_setForegroundRGB")
-    ("setBGrgb"    :params (:int :int :int) :type :void  :runtime "andy_setBackgroundRGB")))
+    ("setFGrgb"     :params (:int :int :int) :type :void  :runtime "andy_setForegroundRGB")
+    ("setBGrgb"     :params (:int :int :int) :type :void  :runtime "andy_setBackgroundRGB")))
 
 ;;; Handle Built-In Functions
 (defun get-builtin-func (name)

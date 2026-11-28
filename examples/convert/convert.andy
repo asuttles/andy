@@ -2,7 +2,7 @@ program convert
 
 int choice;
 
-fun f2c(int x) :void
+fun f2c() :void
 
    float temp;
 
@@ -18,7 +18,7 @@ fun f2c(int x) :void
       reset();
    end
 
-fun c2f(int x) :void
+fun c2f() :void
 
    float temp;
 
@@ -34,7 +34,7 @@ fun c2f(int x) :void
       reset();
    end
 
-fun k2p(int x) :void
+fun k2p() :void
 
    float weight;
 
@@ -50,7 +50,7 @@ fun k2p(int x) :void
       reset();
    end
 
-fun p2k(int x) :void
+fun p2k() :void
 
    float weight;
 
@@ -67,7 +67,7 @@ fun p2k(int x) :void
    end
 
 
-fun k2m(int x) :void
+fun k2m() :void
 
    float distance;
 
@@ -81,7 +81,7 @@ fun k2m(int x) :void
       write " miles";
    end
 
-fun m2k(int x) :void
+fun m2k() :void
 
    float distance;
 
@@ -113,18 +113,20 @@ begin
       case 0:
             break;
       case 1:
-	    c2f(1);
+	      c2f();
       case 2:
-	    f2c(1);
+	      f2c();
       case 3:
-	    k2p(1);
+	      k2p();
       case 4:
-	    p2k(1);
+	      p2k();
       case 5:
-            k2m(1);
+         k2m();
       case 6:
-            m2k(1);
+         m2k();
       default:
-            write "Invalid Choice";
+         write "Invalid Choice";
+   end;
+
    writeNL;
 end.

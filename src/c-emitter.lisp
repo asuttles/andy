@@ -76,7 +76,8 @@
 
 (defun emit-funcall (f)
   ;; Get Function Call Name
-  (let ((name
+  (let ((args (funcall-args f))
+	(name
 	  ;; Module-local function calls
 	  (concatenate 'string *module-name* "_"
 		       (funcall-symbol f)))
@@ -86,11 +87,12 @@
       (setf name (abstract-symbol-value sym)))
     ;; Emit the Function Call 
     (emit-str "~A(" name)
-    (loop for arg in (funcall-args f)
-	  for i from 0
-	  do (progn
-	       (if (not (zerop i)) (emit-str ", "))
-	       (emit-c-expression arg)))))
+    (unless (equal (car args) :void)
+      (loop for arg in args
+	    for i from 0
+	    do (progn
+		 (if (not (zerop i)) (emit-str ", "))
+		 (emit-c-expression arg))))))
 
 (defun emit-c-operator (op)
   (emit-str " ~A " (cadr (assoc op +op-table+))))
@@ -406,17 +408,20 @@
 ;;; Emit Function Signature
 (defun emit-c-function-signature (f)
   "Emit the C Function Signature"
-  ;; Function Type and Name
-  (emit "static ~A ~A_~A("
-	(get-andy-type (func-type f)) *module-name* (func-symbol f))
-  ;; Function Parameters
-  (loop for param in (func-params f)
-	for i from 0
-	do (progn
-	     (if (not (zerop i)) (emit-str ", "))
-	     (emit-str "~A ~A"
-		     (get-andy-type (expr-type param))
-		     (id-symbol param))))
+  (let ((params (func-params f)))
+    ;; Function Type and Name
+    (emit "static ~A ~A_~A("
+	  (get-andy-type (func-type f)) *module-name* (func-symbol f))
+
+    ;; Function Parameters
+    (unless (equal (expr-type (car params)) :void)
+      (loop for param in params
+	    for i from 0
+	    do (progn
+		 (if (not (zerop i)) (emit-str ", "))
+		 (emit-str "~A ~A"
+			   (get-andy-type (expr-type param))
+			   (id-symbol param))))))
   ;; Closing rparen
   (emit-str ")"))
 
