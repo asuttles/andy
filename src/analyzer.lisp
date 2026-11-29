@@ -425,7 +425,8 @@ Raises an error if the name is already defined in this scope."
     (analyze-function f))
   
   ;; Code BODY (begin ... end)
-  (analyze-statement (block-body block-node)))
+  (when (block-body block-node)
+    (analyze-statement (block-body block-node))))
 
 
 ;;; Program Analysis
