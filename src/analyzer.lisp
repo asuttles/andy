@@ -225,12 +225,18 @@ Raises an error if the name is already defined in this scope."
 	       scope 			; Main Program 
 	       (abstract-symbol-type	; Function
 		scope)))
-	 (ret-expr (return-expr r)))
-    (analyze-expression ret-expr)
-    (unless (eq func-type (expr-type ret-expr))
-      (error "Error: Function ~A returns wrong type: ~A"
+	 (ret-expr (return-expr r))
+	 (ret-type
+	   (if ret-expr
+	       (progn
+		 (analyze-expression ret-expr)
+		 (expr-type ret-expr))
+	       :void)))
+    (unless (eq func-type ret-type)
+      (error "Error: Function ~A expects return type ~A, but got: ~A"
 	     (abstract-symbol-name (car *function-stack*))
-	     (expr-type ret-expr)))))
+	     func-type
+	     ret-type))))
 
 ;;;  Assignment Statements
 (defun analyze-assignment (a)
