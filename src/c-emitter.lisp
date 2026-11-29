@@ -87,12 +87,11 @@
       (setf name (abstract-symbol-value sym)))
     ;; Emit the Function Call 
     (emit-str "~A(" name)
-    (unless (equal (car args) :void)
-      (loop for arg in args
-	    for i from 0
-	    do (progn
-		 (if (not (zerop i)) (emit-str ", "))
-		 (emit-c-expression arg))))))
+    (loop for arg in args
+	  for i from 0
+	  do (progn
+	       (if (not (zerop i)) (emit-str ", "))
+	       (emit-c-expression arg)))))
 
 (defun emit-c-operator (op)
   (emit-str " ~A " (cadr (assoc op +op-table+))))
@@ -414,14 +413,13 @@
 	  (get-andy-type (func-type f)) *module-name* (func-symbol f))
 
     ;; Function Parameters
-    (unless (equal (expr-type (car params)) :void)
-      (loop for param in params
-	    for i from 0
-	    do (progn
-		 (if (not (zerop i)) (emit-str ", "))
-		 (emit-str "~A ~A"
-			   (get-andy-type (expr-type param))
-			   (id-symbol param))))))
+    (loop for param in params
+	  for i from 0
+	  do (progn
+	       (if (not (zerop i)) (emit-str ", "))
+	       (emit-str "~A ~A"
+			 (get-andy-type (expr-type param))
+			 (id-symbol param))))))
   ;; Closing rparen
   (emit-str ")"))
 

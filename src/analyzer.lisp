@@ -85,15 +85,12 @@ Raises an error if the name is already defined in this scope."
     ;; Match arguments with function parameters
     (let* ((caller-args (andy.ast:funcall-args f))
 	   (arg-types 
-	     (if (equal (car caller-args) :void) nil
-		 (mapcar #'analyze-expression caller-args)))
+	     (if caller-args
+		 (mapcar #'analyze-expression caller-args) nil))
 	   (param-types (mapcar #'expr-type (abstract-symbol-params symbol))))
 
-      (if arg-types
-	  (unless (equal arg-types param-types)
-	    (error "Semantic Error: Call of func ~A has wrong argument types." name))
-	  (unless (eq :void (car param-types))
-	    (error "Semantic Error: Call of func ~A does not take an argument." name))))
+      (unless (equal arg-types param-types)
+	(error "Semantic Error: Call of func ~A has wrong argument types." name)))
     ;; Return the function type
     (setf (expr-type f) (abstract-symbol-type symbol))))
 
