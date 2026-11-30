@@ -6,6 +6,13 @@
 (in-package :andy.analyzer)
 
 
+(defparameter *allowed-op-types* '(:plus   '(:int :float)
+				   :minus  '(:int :float)
+				   :times  '(:int :float)
+				   :divide '(:int :float)
+				   :modulo '(:int))
+  "Permitted types for binary operators")
+
 (defvar *symbol-table* nil
   "A stack of scopes. Each scope is a list of symbols.
 The list on top of the stack is the innermost scope.")
@@ -116,18 +123,26 @@ Raises an error if the name is already defined in this scope."
     ;; Function Call
     ((typep e 'function-call)
      (analyze-funcall e))
+
     ;; Binary Expression
     ((typep e 'binary-expression)
-     (let ((ltype (analyze-expression (binary-lhs e)))
-           (rtype (analyze-expression (binary-rhs e)))
-           (op (binary-op e)))
-       ;; arithmetic ops require numeric types
-       (cond
-         ((member op '(:plus :minus :times :divide :modulo))
-          (if (eq ltype rtype)
-	      (setf (expr-type e) ltype)
-              (error "Operator ~A requires matching types, got ~A and ~A" op ltype rtype)))
-         (t (error "Semantic Error: Unknown binary op ~A" op)))))
+     (let* ((ltype (analyze-expression (binary-lhs e)))
+            (rtype (analyze-expression (binary-rhs e)))
+            (op (binary-op e))
+	    (allow-types (getf *allowed-op-types* op)))
+
+       ;; Check for Recognized Operator
+       (unless allow-types
+	 (error "Semantic Error: Unknown binary op ~A" op))
+
+       ;; Check for Permitted Matching Types
+       (unless (and (member ltype allow-types)
+		    (member rtype allow-types)
+		    (eq ltype rtype))
+         (error "Operator ~A requires matching types, got ~A and ~A" op ltype rtype))
+
+       (setf (expr-type e) ltype)))
+       
     ;; Unary Expression
     ((typep e 'unary-expression)
      (let ((typ (analyze-expression (unary-expr e)))

@@ -26,11 +26,12 @@ The language has been updated with:
   - c-style for loops.
   - Logical operators: and, or, xor
   - write and writeNL statements.
-  - Loop break statements (break from while and switch)
-  - Functions with return types and parameters
-  - Fixed-length arrays
-  - Basic floating point mathematical operations
-  - Terminal commands
+  - read statement.
+  - Loop break statements (break from while and switch).
+  - Functions with return types and parameters.
+  - Fixed-length arrays.
+  - Basic floating point mathematical operations.
+  - Simple terminal formatting commands.
 
   The language is structured, procedural, strongly-typed, and generally algol-like.  It is
   unintentionally evolving towards becomming more "c-like" in each new release.

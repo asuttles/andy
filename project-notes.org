@@ -664,3 +664,19 @@ net.close(conn)
   2. A void function may use return; to exit early.
   3. A non-void function must return a value of the declared type.
   4. Every reachable execution path in a non-void function must eventually return a value.
+- Generate a test harness for FiveAM.
+- Update readme.md with new sample program, remove WAT, update project
+  structure, remove reference to ccl, update building project
+- Check build script to cause make to build runtime if the files have been
+  updated
+- Double check features added or to add in this document
+- Requirement includes a c compiler and make
+- Merge the git c-backend into main (or make c-backend the main)
+- Fix Type Checking
+  - Fix Incomplete type checking for operators and conditions.
+  - Fix Missing checks on the kinds of symbols used as expressions and assignments.
+  - Fix Incomplete handling of write expressions and arrays.
+  - A module-analysis bug that will cause an error even for a valid module.  
+- May eventually want the operator table to describe both allowed operand
+types and result type, so operations can perform, for example, logical
+operations returning a :bool type.
