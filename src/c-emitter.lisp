@@ -419,7 +419,7 @@
 	       (if (not (zerop i)) (emit-str ", "))
 	       (emit-str "~A ~A"
 			 (get-andy-type (expr-type param))
-			 (id-symbol param))))))
+			 (id-symbol param)))))
   ;; Closing rparen
   (emit-str ")"))
 

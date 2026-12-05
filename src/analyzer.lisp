@@ -6,12 +6,23 @@
 (in-package :andy.analyzer)
 
 
-(defparameter *allowed-op-types* '(:plus   '(:int :float)
-				   :minus  '(:int :float)
-				   :times  '(:int :float)
-				   :divide '(:int :float)
-				   :modulo '(:int))
+(defparameter *allow-math-op-types* '(:plus   (:int :float)
+				      :minus  (:int :float)
+				      :times  (:int :float)
+				      :divide (:int :float)
+				      :modulo (:int))
   "Permitted types for binary operators")
+
+(defparameter *allow-logic-op-types* '(:eql  (:int :float)
+				       :neq  (:int :float)
+				       :lss  (:int :float)
+				       :leq  (:int :float)
+				       :gtr  (:int :float)
+				       :geq  (:int :float)
+				       :or   (:bool)
+				       :and  (:bool)
+				       :xor  (:bool))
+  "Permitted types for logical operators")
 
 (defvar *symbol-table* nil
   "A stack of scopes. Each scope is a list of symbols.
@@ -104,12 +115,14 @@ Raises an error if the name is already defined in this scope."
 ;;; Number, Identifier, and Expressions
 (defun analyze-expression (e)
   (cond
+
     ;; Number Literal
     ((typep e 'number-literal)
      (unless (member (expr-type e) '(:int :float))
        (error "Unknown type for number literal: ~A~%"
 	      (number-value e)))
      (expr-type e))
+
     ;; Identifier
     ((typep e 'identifier)
      (let ((name (id-symbol e)))
@@ -120,6 +133,7 @@ Raises an error if the name is already defined in this scope."
          (setf (id-binding e) sym)
 	 (setf (id-scope e) (get-local-or-global name))
 	 (setf (expr-type e) (abstract-symbol-type sym)))))
+
     ;; Function Call
     ((typep e 'function-call)
      (analyze-funcall e))
@@ -129,7 +143,7 @@ Raises an error if the name is already defined in this scope."
      (let* ((ltype (analyze-expression (binary-lhs e)))
             (rtype (analyze-expression (binary-rhs e)))
             (op (binary-op e))
-	    (allow-types (getf *allowed-op-types* op)))
+	    (allow-types (getf *allow-math-op-types* op)))
 
        ;; Check for Recognized Operator
        (unless allow-types
@@ -154,6 +168,7 @@ Raises an error if the name is already defined in this scope."
          ((eq op :plus)
           typ)
          (t (error "Unknown unary op ~A" op)))))
+
     (t (error "Unknown expression node: ~A" (class-of e)))))
 
 ;;; Analyze Conditional Expressions
@@ -161,10 +176,7 @@ Raises an error if the name is already defined in this scope."
   "Analyze a logical condition expression AST node."
   ;; conditional expression: expr1 <op> expr2
   ;; analyze sub-expressions
-  (let ((op  (cond-op c)))
-    ;; Logic Operator Check
-    (unless (member op '(:eql :neq :lss :leq :gtr :geq :or :and :xor))
-      (error "Semantic Error: Conditional expression has unknown operator: ~A" op))
+
     ;; Type Checking
     (let* ((lhs (cond-lhs c))
 	   (rhs (cond-rhs c))
@@ -173,12 +185,21 @@ Raises an error if the name is already defined in this scope."
 		      (analyze-expression lhs)))
 	   (rtype (if (typep rhs 'conditional-expression)
 		      (analyze-condition rhs)
-		      (analyze-expression rhs))))
-      (if (eq ltype rtype)
-	  (setf (expr-type c) ltype)
-	  (error "Type mismatch for conditional expression ~A ~A ~A"
-		 ltype op rtype))
-      ltype)))
+		      (analyze-expression rhs)))
+	   (op  (cond-op c))
+	   (allow-types (getf *allow-logic-op-types* op)))
+
+      ;; Check for Recognized Operator 
+      (unless allow-types
+	(error "Semantic Error: Conditional expression has unknown operator: ~A" op))
+
+       ;; Check for Permitted Matching Types
+      (unless (and (member ltype allow-types)
+		   (member rtype allow-types)
+		   (eq ltype rtype))
+        (error "Operator ~A requires matching types, got ~A and ~A" op ltype rtype)))
+
+  (setf (expr-type c) :bool))
 
 ;;; ─── Statement Analysis ──────────────────────────────────────────-
 
@@ -470,10 +491,10 @@ Raises an error if the name is already defined in this scope."
 (defun analyze-ast (ast)
   "Semantic analysis entry point."
   (format t "Checking semantics .......  ")
-  (setq *symbol-table* nil
-	*loop-stack* nil
-	*function-stack* nil)
-  (enter-scope)		
-  (analyze-program ast)
-  (leave-scope)
+  (let ((*symbol-table* nil)
+	(*loop-stack* nil)
+	(*function-stack* nil))
+    (enter-scope)		
+    (analyze-program ast)
+    (leave-scope))
   ast)
