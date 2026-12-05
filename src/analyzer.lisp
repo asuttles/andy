@@ -161,13 +161,13 @@ Raises an error if the name is already defined in this scope."
     ((typep e 'unary-expression)
      (let ((typ (analyze-expression (unary-expr e)))
            (op (unary-op e)))
-       (cond
-         ((eq op :minus)
-          (unless (member typ '(:int :float)) (error "Unary - requires float or integer"))
-          typ)
-         ((eq op :plus)
-          typ)
-         (t (error "Unknown unary op ~A" op)))))
+
+       (unless (member op '(:minus :plus))
+	 (error "Unknown unary op ~A" op))
+
+       (unless (member typ '(:int :float))
+	 (error "Unary - requires float or integer"))
+         typ))
 
     (t (error "Unknown expression node: ~A" (class-of e)))))
 
