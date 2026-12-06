@@ -60,6 +60,10 @@ Raises an error if the name is already defined in this scope."
       (error "Semantic Analyzer Error: ~A is already defined in this scope.~%" name)))
   (push sym (first *symbol-table*)))
 
+(defun variable-symbol-p (sym)
+  "Check whether an identified symbol is a variable, parameter, or constant."  
+  (member (abstract-symbol-kind sym)
+          '(:variable :param :const)))
 
 ;;; ─── Symbol Lookup ────────────────────────────────────────────────
 
@@ -129,6 +133,9 @@ Raises an error if the name is already defined in this scope."
        (let ((sym (lookup-symbol name)))
          (unless sym
 	   (error "Semantic Error: Use of undeclared identifier ~A" name))
+	 (unless (variable-symbol-p sym)
+	   (error "Semantic Error: Identifier ~A is not valid.~%"
+		  "It must be a variable, constant, or parameter.~%"))
          ;; Annotate AST identifier node with binding and scope
          (setf (id-binding e) sym)
 	 (setf (id-scope e) (get-local-or-global name))
