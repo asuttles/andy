@@ -187,7 +187,8 @@ Raises an error if the name is already defined in this scope."
 
        (unless (member typ '(:int :float))
 	 (error "Unary - requires float or integer"))
-         typ))
+
+       (setf (expr-type e) typ)))
 
     (t (error "Unknown expression node: ~A" (class-of e)))))
 
