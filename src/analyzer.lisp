@@ -345,10 +345,15 @@ Raises an error if the name is already defined in this scope."
 
 ;;; Analyze Switch Cases
 (defun analyze-cases (cases)
-  (loop for c in cases do
-    (if (not (integerp (case-label c)))
-	(error "Case label ~A is not an integer~%" (case-label c))
-	(analyze-statement (case-body c)))))
+  (let ((values nil))
+    (loop for c in cases do
+      (let ((num (case-label c)))
+	(unless (integerp num)
+	  (error "Case label ~A is not an integer~%" num))
+	(when (member num values)
+	  (error "Case label ~A is duplicated in switch statement" num))
+	(push num values)
+	(analyze-statement (case-body c))))))
 
 ;;; Statement Analysis
 (defun analyze-statement (stmt)
@@ -417,7 +422,10 @@ Raises an error if the name is already defined in this scope."
 	   (cases (switch-cases stmt))
 	   (default (switch-default stmt))
 	   (label (format nil "$switch_~A" (gensym))))
-       (analyze-expression selector)
+
+       (unless (eq (analyze-expression selector) :int)
+	 (error "Switches must have integer typed selector expressions"))
+       
        (setf (switch-label stmt) label)
        (push label *loop-stack*)
        (analyze-cases cases)
