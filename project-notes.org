@@ -676,3 +676,5 @@ net.close(conn)
   - Fix Missing checks on the kinds of symbols used as expressions and assignments.
   - Fix Incomplete handling of write expressions and arrays.
   - A module-analysis bug that will cause an error even for a valid module.  
+- Consider overloading string type to allow comparison operators
+  -- likely to be better handled with a string library

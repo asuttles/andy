@@ -32,7 +32,7 @@ The list on top of the stack is the innermost scope.")
   "A stack of loop blocks to track local jumps from break statements.")
 
 (defvar *function-stack* nil
-  "A stack of procedure contexts for use by return function analysis.")
+  "A stack of function contexts for use by return function analysis.")
 
 ;;; ─── Scope Management ──────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ Raises an error if the name is already defined in this scope."
       (error "Semantic Analyzer Error: ~A is already defined in this scope.~%" name)))
   (push sym (first *symbol-table*)))
 
-(defun variable-symbol-p (sym)
+(defun value-symbol-p (sym)
   "Check whether an identified symbol is a variable, parameter, or constant."  
   (member (abstract-symbol-kind sym)
           '(:variable :param :const)))
@@ -116,6 +116,7 @@ Raises an error if the name is already defined in this scope."
     ;; Return the function type
     (setf (expr-type f) (abstract-symbol-type symbol))))
 
+
 ;;; Number, Identifier, and Expressions
 (defun analyze-expression (e)
   (cond
@@ -133,7 +134,7 @@ Raises an error if the name is already defined in this scope."
        (let ((sym (lookup-symbol name)))
          (unless sym
 	   (error "Semantic Error: Use of undeclared identifier ~A" name))
-	 (unless (variable-symbol-p sym)
+	 (unless (value-symbol-p sym)
 	   (error "Semantic Error: Identifier ~A is not valid.~%"
 		  "It must be a variable, constant, or parameter.~%"))
          ;; Annotate AST identifier node with binding and scope
@@ -228,20 +229,6 @@ Raises an error if the name is already defined in this scope."
     (let ((sym (make-abstract-symbol :name name :kind kind :type type :value addr)))
       (add-symbol sym))))
 
-;;; Procedure Analysis
-(defun analyze-procedure (p)
-  "proc-node has slots :symbol (name) and :body (a block AST)."
-  (let ((name (proc-symbol p)))
-    ;; Verify P is in local scope - allows recursion
-    (let ((proc-sym (lookup-symbol name)))
-      (unless (and proc-sym (eq (abstract-symbol-kind proc-sym) :procedure))
-        (error "Semantic Error: Procedure ~A not predeclared" name))
-      (enter-scope)
-      ;; Enter parameters into local scope
-      ;; Analyze nested declarations and statements inside its body:
-      (analyze-block (proc-body p))
-      (leave-scope))))
-
 ;;; Function Definition Analysis
 (defun analyze-function (f)
   (let* ((name (func-symbol f))
@@ -301,16 +288,6 @@ Raises an error if the name is already defined in this scope."
     (setf (id-scope id-node) scope)
     (setf (id-binding id-node) sym)))
 
-;;; Procedure Calls
-(defun analyze-call (call)
-  (let ((name (call-proc-name call)))
-    (let ((sym (lookup-symbol name)))
-      (unless sym (error "Semantic Error: Call to undeclared procedure ~A~%" name))
-      (unless (eq (abstract-symbol-kind sym) :procedure)
-	(error "Semantic Error: Call to a symbol (~A) that is not a procedure~%" name))
-      ;; NOTE:
-      ;; Check Procedure Arguments HERE
-      )))
 
 ;;; Read from Console
 (defun analyze-read (stmt)
@@ -355,10 +332,6 @@ Raises an error if the name is already defined in this scope."
     ;; Assign Statement
     ((typep stmt 'assign-statement)
      (analyze-assignment stmt))
-
-    ;; Procedure Call Statement
-    ((typep stmt 'call-statement)
-     (analyze-call stmt))
 
     ;; Function Call Statement
     ((typep stmt 'function-call)
@@ -438,7 +411,7 @@ Raises an error if the name is already defined in this scope."
 
 ;;; Block Analysis
 (defun analyze-block (block-node)
-  "Analyze constants, variables, procedures and body."
+  "Analyze constants, variables, functions and body."
   
   ;; CONSTANTS
   (dolist (c (block-consts block-node))
@@ -448,18 +421,7 @@ Raises an error if the name is already defined in this scope."
   (dolist (v (block-vars block-node)) 
     (analyze-variable-decl v))
 
-  ;; PROCEDURES and FUNCTIONS -- two pass:
-
-  ;; Insert procedure name symbols into current scope
-  (dolist (p (block-procs block-node))
-    (let* ((name (proc-symbol p))
-           (sym (make-symbol-entry name :procedure)))
-      (add-symbol sym)))
-
-  ;; Now analyze procedure bodies
-  ;; With symbol in local scope, recursion is possible
-  (dolist (p (block-procs block-node))
-    (analyze-procedure p))
+  ;; FUNCTIONS -- two pass:
 
   ;; Insert Function name symbols into current scope
   (dolist (f (block-funcs block-node))
