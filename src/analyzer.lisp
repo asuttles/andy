@@ -65,6 +65,11 @@ Raises an error if the name is already defined in this scope."
   (member (abstract-symbol-kind sym)
           '(:scalar :param :const)))
 
+(defun assignable-symbol-p (sym)
+  "Check whether an identified symbol can be assigned a value."
+  (member (abstract-symbol-kind sym)
+	  '(:scalar :param)))
+
 ;;; ─── Symbol Lookup ────────────────────────────────────────────────
 
 (defun symbol-defined-in-current-scope-p (name)
@@ -281,10 +286,13 @@ Raises an error if the name is already defined in this scope."
 	 (name (id-symbol id-node))
 	 (sym (lookup-symbol name))
 	 (scope (get-local-or-global name)))
+
     (unless sym
       (error "Semantic Error: Assignment to undeclared identifier ~A" name))
-    (when (eq (abstract-symbol-kind sym) :const)
-      (error "Semantic Error: Assignment to constant ~A" name))
+
+    (unless (assignable-symbol-p sym)
+      (error "Semantic Error: Assignment to un-assignable identifier: ~A" name))
+
     ;; Type-check RHS against var type
     (let ((rhs-type (analyze-expression (assign-expr a)))
 	  (lhs-type (abstract-symbol-type sym)))
@@ -292,6 +300,7 @@ Raises an error if the name is already defined in this scope."
           (error "Semantic Error: Type mismatch assigning to ~A: got ~A, expected ~A"
                  name rhs-type lhs-type)
 	  (setf (expr-type id-node) lhs-type)))
+
     (setf (id-scope id-node) scope)
     (setf (id-binding id-node) sym)))
 
@@ -302,10 +311,13 @@ Raises an error if the name is already defined in this scope."
 	 (name (id-symbol id-var))
 	 (scope (get-local-or-global name))
 	 (sym (lookup-symbol name)))
+
     (unless sym
       (error "Semantic Error: Read to undeclared variable ~A~%" name))
-    (when (eq (abstract-symbol-kind sym) :const)
-      (error "Semantic Error: Read to constant ~A forbidden~%" name))
+
+    (unless (assignable-symbol-p sym)
+      (error "Semantic Error: Assignment to un-assignable identifier: ~A" name))
+
     (setf (id-scope id-var) scope)
     (setf (id-binding id-var) sym)))
 
