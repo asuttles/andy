@@ -156,7 +156,11 @@ Raises an error if the name is already defined in this scope."
 
     ;; Function Call
     ((typep e 'function-call)
-     (analyze-funcall e))
+     (let ((typ (analyze-funcall e)))
+       (when (eq typ :void)
+	 (error "A void function call ~A() cannot be used in expression."
+		(funcall-symbol e)))
+       typ))
 
     ;; Binary Expression
     ((typep e 'binary-expression)
@@ -186,7 +190,7 @@ Raises an error if the name is already defined in this scope."
 	 (error "Unknown unary op ~A" op))
 
        (unless (member typ '(:int :float))
-	 (error "Unary - requires float or integer"))
+	 (error "Unary operator (~A) requires float or integer" op))
 
        (setf (expr-type e) typ)))
 
