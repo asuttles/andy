@@ -63,7 +63,7 @@ Raises an error if the name is already defined in this scope."
 (defun value-symbol-p (sym)
   "Check whether an identified symbol is a variable, parameter, or constant."  
   (member (abstract-symbol-kind sym)
-          '(:variable :param :const)))
+          '(:scalar :param :const)))
 
 ;;; ─── Symbol Lookup ────────────────────────────────────────────────
 
@@ -99,11 +99,17 @@ Raises an error if the name is already defined in this scope."
 	 (symbol (or
 		  (lookup-symbol name)	     ; User Defined Function 
 		  (lookup-builtin name))))   ; Built-In Function
+
+    ;; Check symbol scope
+    (unless symbol
+      (error "Semantic Error: ~A not in scope or not defined." name))
+
+    ;; Confirm symbol is a callable function
+    (unless (member (abstract-symbol-kind symbol) '(:function :builtin))
+      (error "Semantic Error: ~A is not a function." name))
+
     (setf (funcall-binding f) symbol)
 
-    ;; Check function scope
-    (unless symbol
-      (error "Semantic Error: Call of func ~A not in scope or not defined." name))
     ;; Match arguments with function parameters
     (let* ((caller-args (andy.ast:funcall-args f))
 	   (arg-types 
@@ -113,6 +119,7 @@ Raises an error if the name is already defined in this scope."
 
       (unless (equal arg-types param-types)
 	(error "Semantic Error: Call of func ~A has wrong argument types." name)))
+
     ;; Return the function type
     (setf (expr-type f) (abstract-symbol-type symbol))))
 
@@ -135,8 +142,8 @@ Raises an error if the name is already defined in this scope."
          (unless sym
 	   (error "Semantic Error: Use of undeclared identifier ~A" name))
 	 (unless (value-symbol-p sym)
-	   (error "Semantic Error: Identifier ~A is not valid.~%"
-		  "It must be a variable, constant, or parameter.~%"))
+	   (error "Semantic Error: Identifier ~A is not valid.
+		  It must be a variable, constant, or parameter.~%" name))
          ;; Annotate AST identifier node with binding and scope
          (setf (id-binding e) sym)
 	 (setf (id-scope e) (get-local-or-global name))
