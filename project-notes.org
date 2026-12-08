@@ -5,77 +5,60 @@ ANDY COMPILER
 
 Andy's (sort of)ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
 
-* Original Goals
-- Implement a PL/0 compiler with a real AST representation.
-- Support extensions later (floats, strings, richer functions).
-- Target WebAssembly, for a basic stack-based VM backend.
-* References
-- Wirth, Niklaus. Compiler construction. Germany: Addison-Wesley, 1996.
-* Original Keywords
-- const
-- var
-- procedure
-- call
-- begin
-- end
-- if
-- then
-- while
-- do
-* Original PL/0 EBNF
-#+begin_src pascal
-
-  program   = block "." .
-
-  block     = [ "const" ident "=" number { "," ident "=" number } ";" ]
-              [ "var" ident { "," ident } ";" ]
-              { "procedure" ident ";" block ";" }
-              statement .
-
-  statement = [ ident ":=" expression
-              | "call" ident
-              | "begin" statement { ";" statement } "end"
-              | "if" condition "then" statement
-              | "while" condition "do" statement ] .
-
-  condition = "odd" expression
-             | expression ( "=" | "#" | "<" | ">" ) expression .
-
-  expression = [ "+" | "-" ] term { ( "+" | "-" ) term } .
-
-  term       = factor { ( "*" | "/" ) factor } .
-
-  factor     = ident
-             | number
-             | "(" expression ")" .
-
-  ident  = letter { letter | digit } .
-  number = digit { digit } .
-  letter = "a" | "b" | ... | "z" .
-  digit  = "0" | "1" | ... | "9" .
-    
-#+end_src
 * Changes from PL/0
 ** Stuff to Add
 + A foreach function
 + Variable-sized collection data structure  
-+ Variable terminal commands (title, goto, etc)
-+ Random number generator
-+ Read statement
++ Terminal commands (title, goto, etc)?
++ Random number generator?
 + Command line switch management
   - debug, target, listing, assembler
-+ Short-circuiting logic operators for flow control?
 + 'Not' unary operator
 + Struct/Record
-+ Built-In Math Operators: sqrt, int2float, float2int, abs, pow, neg, min, max, ceil, floor
-+ Test negative integers and floats
 + Bounds checking for array references and assigns
 + Modules
-*** Improved Error Messages
-   1) Create a location struct with line/column properties
-   2) Add location slot to the AST nodes
-   3) Populate the slot when creating AST nodes in the parser
-   4) Then the analyzer can access locations when raising errors.
++ Improved Error Messages
+  1) Create a location struct with line/column properties
+  2) Add location slot to the AST nodes
+  3) Populate the slot when creating AST nodes in the parser
+  4) Then the analyzer can access locations when raising errors.
++ Warn if a variable is declared, but never used
++ Currently analyzer uses the length of the function stack to determine whether I'm
+  analyzing the main program or a function. That works for some program cases,
+  but fails for functions inside modules, because a module doesn't push the main
+  program's :int entry.  Make the function context explicit.
++ Decide whether every non-void function must return a value on every possible
+  execution path. If so, I'll eventually need a control-flow check.
+  1. A void function may reach its closing end without an explicit return.
+  2. A void function may use return; to exit early.
+  3. A non-void function must return a value of the declared type.
+  4. Every reachable execution path in a non-void function must eventually return a value.
++ Generate a test harness for FiveAM.
++ Update readme.md with new sample program, remove WAT, update project
+  structure, remove reference to ccl, update building project
++ Check build script to cause make to build runtime if the files have been
+  updated
++ Requirement includes a c compiler and make
++ Merge the git c-backend into main (or make c-backend the main)
++ Consider overloading string type to allow comparison operators
+  -- likely to be better handled with a string library
++ Enforce function keywords to be reserved identifiers
+## Future Considerations
+
+The following are potential areas for future language development, not current language features:
+
+- Additional integer types and fixed-width integers.
+- Boolean type.
+- Additional string operations.
+- Array parameters.
+- More sophisticated data structures.
+- Module declarations and separate compilation.
+- Additional control-flow constructs.
+
+The grammar should be updated whenever the language syntax changes. Parser tests
+should accompany grammar changes to ensure that the documented syntax remains
+consistent with the implementation.
+
 ** Stuff Added    
 + Comments
 + Integers (i32)
@@ -92,319 +75,15 @@ Andy's (sort of)ALGOL-- to +Wasm+ c Compiler written in Common Lisp.
 + Fixed=sized arrays
 + Floating Point Math operations (pow, sin, cos, ln, exp, abs, sqrt, floor, ceil)  
 + Termainl Commands (cls)
-* Andy EBNF
-
-
-#+begin_example
-
-(* ====================================================== *)
-(*          Andy Programming Language EBNF                *)
-(* ====================================================== *)
-
-(* --- 1. Lexical Elements --- *)
-
-letter        = "A" | ... | "Z" | "a" | ... | "z" ;
-digit         = "0" | ... | "9" ;
-
-identifier    = letter { letter | digit | "_" } ;
-
-integer       = digit { digit } ;
-float         = digit { digit } "." digit { digit } ;
-number        = float | integer ;
-
-string-lit    = '"' { printable-character - '"' } '"' ;
-
-comment = "//" { any-character - newline } [ newline ] ;
-
-
-(* --- 2. Program Structure --- *)
-
-program       = "program" identifier block "." ;
-
-block         = [ constant-declarations ]
-                { variable-declaration }
-                { function-declaration }
-                compound-statement ;
-
-
-(* --- 3. Declarations --- *)
-
-constant-declarations =
-                "const" typed-const { "," typed-const } ";" ;
-
-typed-const   = type identifier "=" literal ;
-
-variable-declaration =
-                type var-list ";" ;
-
-var-list      = var-decl { "," var-decl } ;
-
-var-decl      = identifier [ "[" integer "]" ] ;
-
-type          = "int" | "float" | "str" ;
-
-literal       = number | string-lit ;
-
-
-(* --- 4. Functions --- *)
-
-function-declaration =
-                "fun" identifier "(" [ parameter-list ] ")"
-                ":" return-type
-                function-body ;
-
-return-type   = type | "void" ;
-
-function-body = { variable-declaration }
-                compound-statement ;
-
-parameter-list =
-                parameter { "," parameter } ;
-
-parameter     = type identifier ;
-
-
-(* --- 5. Statements --- *)
-
-statement     = assignment
-              | call
-              | compound-statement
-              | if-statement
-              | while-statement
-              | for-statement
-              | switch-statement
-              | break-statement
-              | return-statement
-              | read-statement
-              | write-statement
-              | writeln-statement ;
-
-assignment    = variable-reference ":=" expression ";" ;
-
-function-call = identifier "(" [ argument-list ] ")" ;
-
-call          = function-call ";" ;
-
-argument-list = expression { "," expression } ;
-
-compound-statement =
-                "begin" statement { statement } "end" ;
-
-break-statement =
-                "break" ";" ;
-
-return-statement =
-                "return" [ expression ] ";" ;
-
-read-statement =
-                "read" variable-reference ";" ;
-
-write-statement =
-                "write" expression { "," expression } ";" ;
-
-writeln-statement =
-                "writeNL" ";" ;
-
-variable-reference =
-                identifier [ "[" expression "]" ] ;
-
-
-(* --- 6. Flow Control --- *)
-
-if-statement  = "if" condition "then" statement
-                [ "else" statement ] ;
-
-while-statement =
-                "while" condition "do" statement ;
-
-for-statement =
-                "for" "(" [ for-assignment ] ";"
-                         [ condition ] ";"
-                         [ for-assignment ] ")"
-                statement ;
-
-for-assignment =
-                variable-reference ":=" expression ;
-
-switch-statement =
-                "switch" "(" expression ")"
-                case-clause { case-clause }
-                [ default-clause ]
-                "end" ";" ;
-
-case-clause   = "case" integer ":" statement { statement } ;
-
-default-clause =
-                "default" ":" statement { statement } ;
-
-
-(* --- 7. Conditions --- *)
-
-condition     = expression ;
-
-
-(* --- 8. Expressions --- *)
-
-expression    = logical-term { ("or" | "xor") logical-term } ;
-
-logical-term  = logical-factor { "and" logical-factor } ;
-
-logical-factor =
-                simple-expression [ relop simple-expression ] ;
-
-relop         = "=" | "#" | "<" | "<=" | ">" | ">=" ;
-
-simple-expression =
-                term { ("+" | "-") term } ;
-
-term          = factor { ("*" | "/" | "%") factor } ;
-
-factor        = variable-reference
-              | function-call
-              | number
-              | string-lit
-              | "(" expression ")"
-              | ("+" | "-") factor ;
-
-#+end_example
-
-* Andy's WASM Runtime Memory Model
-** Strategy
-
-|-------------------+--------------------------------------------------------------------------------------|
-| Concept           | Purpose                                                                              |
-|-------------------+--------------------------------------------------------------------------------------|
-| Constants         | Immutable string and numeric literals emitted by the compiler.                       |
-| Globals / statics | Variables with global scope that persist across functions.                           |
-| Runtime headers   | Fixed metadata for WASI syscalls (like fd_write structs, nwritten count).            |
-| Runtime buffers   | Scratch areas for formatting output or temporary conversions.                        |
-| Heap              | Dynamic allocations that grow upward.                                                |
-| Stack             | (Optional) language-managed stack that grows downward from the top of linear memory. |
-|-------------------+--------------------------------------------------------------------------------------|
-
-** Map
-|----------------------------+-----------+---------+-----------+---------+----------+------------------------------------------------------------------------------|
-| Region                     | Hex Start | Hex End | Dec Start | Dec End | Growth   | Purpose / Notes                                                              |
-|----------------------------+-----------+---------+-----------+---------+----------+------------------------------------------------------------------------------|
-| Constant strings / data    |    0x0000 |  0x03FF |         0 |    1023 | none     | Immutable data: string literals, "constant" values emitted by compiler.      |
-| Globals / static variables |    0x0400 |  0x07FF |      1024 |    2047 | none     | Global/static vars used by all procedures. Assigned fixed offsets.           |
-| Runtime headers / sys IOVs |    0x0800 |  0x08FF |      2048 |    2303 | none     | Fixed addresses for WASI fd_write structs, iovec tables, nwritten ptrs, etc. |
-| Runtime buffers (scratch)  |    0x0900 |  0x0FFF |      2304 |    4095 | none     | Temporary space for print_i32, string building, etc.                         |
-|----------------------------+-----------+---------+-----------+---------+----------+------------------------------------------------------------------------------|
-| Heap (dynamic allocations) |    0x1000 |   ↑ ↑ ↑ |      4096 |   ↑ ↑ ↑ | upward   | Grows upward as dynamic memory is allocated (e.g., arrays, strings).         |
-| Stack (language-managed)   |    0xF000 |   ↓ ↓ ↓ |     61440 |   ↓ ↓ ↓ | downward | Grows downward for local call frames or temporaries.                         |
-|----------------------------+-----------+---------+-----------+---------+----------+------------------------------------------------------------------------------|
-
-* Terminal Escape Codes in WASM Runtime Table
-
-|-------------+--------+----------------------------+----------------------------|
-| Memory Loc. | Length | Symbol                     | Description                |
-|-------------+--------+----------------------------+----------------------------|
-|           0 |      1 | ESC_NEWLINE                | Newline character "\n"     |
-|           1 |      7 | ESC_CLEAR_SCREEN           | Clear screen & home cursor |
-|           8 |      3 | ESC_CURSOR_HOME            | Cursor to home             |
-|          11 |      6 | ESC_HIDE_CURSOR            | Hide cursor                |
-|          17 |      6 | ESC_SHOW_CURSOR            | Show cursor                |
-|          23 |      4 | ESC_RESET_STYLE            | Reset all attributes       |
-|          27 |      4 | ESC_BOLD                   | Bold text                  |
-|          31 |      4 | ESC_ITALIC                 | Italic text                |
-|          35 |      4 | ESC_UNDERLINE              | Underline text             |
-|          39 |      5 | ESC_BLACK_FG               | Foreground black           |
-|          44 |      5 | ESC_RED_FG                 | Foreground red             |
-|          49 |      5 | ESC_GREEN_FG               | Foreground green           |
-|          54 |      5 | ESC_YELLOW_FG              | Foreground yellow          |
-|          59 |      5 | ESC_BLUE_FG                | Foreground blue            |
-|          64 |      5 | ESC_MAGENTA_FG             | Foreground magenta         |
-|          69 |      5 | ESC_CYAN_FG                | Foreground cyan            |
-|          74 |      5 | ESC_WHITE_FG               | Foreground white           |
-|          79 |      5 | ESC_BLACK_BG               | Background black           |
-|          84 |      5 | ESC_RED_BG                 | Background red             |
-|          89 |      5 | ESC_GREEN_BG               | Background green           |
-|          94 |      5 | ESC_YELLOW_BG              | Background yellow          |
-|          99 |      5 | ESC_BLUE_BG                | Background blue            |
-|         104 |      5 | ESC_MAGENTA_BG             | Background magenta         |
-|         109 |      5 | ESC_CYAN_BG                | Background cyan            |
-|         114 |      5 | ESC_WHITE_BG               | Background white           |
-|         119 |      3 | ESC_CLEAR_LINE_FROM_CURSOR | Clear to end of line       |
-|         122 |      4 | ESC_CLEAR_LINE             | Clear entire line          |
-|         126 |      9 | ESC_SET_TITLE              | Set terminal title         |
-|-------------+--------+----------------------------+----------------------------|
-|             |        | **TOTAL BYTES:** 140       | **Next free offset: 140**  |
-
-| Category      | Operation                 | Escape Sequence (C string) | Notes                              |
-|---------------+---------------------------+----------------------------+------------------------------------|
-| Reset         | Reset all attributes      | "\x1b[0m"                  | Clears colors and styles           |
-| Screen        | Clear screen              | "\x1b[2J"                  | Clears entire screen               |
-| Screen        | Clear scrollback + screen | "\x1b[3J"                  | Clears terminal scrollback (xterm) |
-| Screen        | Cursor home               | "\x1b[H"                   | Move cursor to 1,1                 |
-| Line          | Clear to end of line      | "\x1b[0K"                  | From cursor → end                  |
-| Line          | Clear to beginning        | "\x1b[1K"                  | From cursor → start                |
-| Line          | Clear entire line         | "\x1b[2K"                  | Clears whole line                  |
-| Cursor        | Move cursor               | "\x1b[%d;%dH"              | row,col parameters                 |
-| Cursor        | Move up                   | "\x1b[%dA"                 | n rows up                          |
-| Cursor        | Move down                 | "\x1b[%dB"                 | n rows down                        |
-| Cursor        | Move right                | "\x1b[%dC"                 | n columns right                    |
-| Cursor        | Move left                 | "\x1b[%dD"                 | n columns left                     |
-| Cursor        | Save cursor               | "\x1b[s"                   | Save current cursor position       |
-| Cursor        | Restore cursor            | "\x1b[u"                   | Restore saved cursor position      |
-| Cursor        | Hide cursor               | "\x1b[?25l"                | Useful for TUIs                    |
-| Cursor        | Show cursor               | "\x1b[?25h"                | Re-enable cursor                   |
-| Style         | Bold                      | "\x1b[1m"                  | Bright/bold text                   |
-| Style         | Dim                       | "\x1b[2m"                  | Faint text                         |
-| Style         | Italic                    | "\x1b[3m"                  | Not supported everywhere           |
-| Style         | Underline                 | "\x1b[4m"                  | Underlined text                    |
-| Style         | Blink                     | "\x1b[5m"                  | Rarely supported                   |
-| Style         | Reverse                   | "\x1b[7m"                  | Swap foreground/background         |
-| Style         | Strikethrough             | "\x1b[9m"                  | Crossed text                       |
-| Color (basic) | Black foreground          | "\x1b[30m"                 |                                    |
-| Color (basic) | Red foreground            | "\x1b[31m"                 |                                    |
-| Color (basic) | Green foreground          | "\x1b[32m"                 |                                    |
-| Color (basic) | Yellow foreground         | "\x1b[33m"                 |                                    |
-| Color (basic) | Blue foreground           | "\x1b[34m"                 |                                    |
-| Color (basic) | Magenta foreground        | "\x1b[35m"                 |                                    |
-| Color (basic) | Cyan foreground           | "\x1b[36m"                 |                                    |
-| Color (basic) | White foreground          | "\x1b[37m"                 |                                    |
-| Color (basic) | Default foreground        | "\x1b[39m"                 | Reset fg only                      |
-| Color (basic) | Default background        | "\x1b[49m"                 | Reset bg only                      |
-| Color (256)   | Set foreground color      | "\x1b[38;5;%dm"            | 0–255 color palette                |
-| Color (256)   | Set background color      | "\x1b[48;5;%dm"            | 0–255 color palette                |
-| Color (true)  | RGB foreground            | "\x1b[38;2;%d;%d;%dm"      | 24-bit color                       |
-| Color (true)  | RGB background            | "\x1b[48;2;%d;%d;%dm"      | 24-bit color                       |
-| Scrolling     | Scroll up                 | "\x1b[%dS"                 | Scroll screen up                   |
-| Scrolling     | Scroll down               | "\x1b[%dT"                 | Scroll screen down                 |
-| Misc          | Terminal bell             | "\a"                       | Audible/visual bell                |
-| Screen        | Enter alternate screen    | "\x1b[?1049h"              | Saves current screen               |
-| Screen        | Leave alternate screen    | "\x1b[?1049l"              | Restores screen                    |
-
-| Color Name   |   R |   G |   B | Notes      |
-|--------------+-----+-----+-----+------------|
-| Black        |   0 |   0 |   0 |            |
-| White        | 255 | 255 | 255 |            |
-| Red          | 255 |   0 |   0 |            |
-| Lime         |   0 | 255 |   0 | Pure green |
-| Blue         |   0 |   0 | 255 |            |
-| Yellow       | 255 | 255 |   0 |            |
-| Cyan         |   0 | 255 | 255 |            |
-| Magenta      | 255 |   0 | 255 |            |
-| Gray         | 128 | 128 | 128 |            |
-| Light Gray   | 192 | 192 | 192 |            |
-| Dark Gray    |  64 |  64 |  64 |            |
-| Orange       | 255 | 165 |   0 |            |
-| Pink         | 255 | 192 | 203 |            |
-| Purple       | 128 |   0 | 128 |            |
-| Brown        | 165 |  42 |  42 |            |
-| Gold         | 255 | 215 |   0 |            |
-| Sky Blue     | 135 | 206 | 235 |            |
-| Navy         |   0 |   0 | 128 |            |
-| Teal         |   0 | 128 | 128 |            |
-| Olive        | 128 | 128 |   0 |            |
-| Forest Green |  34 | 139 |  34 |            |
-| Tomato       | 255 |  99 |  71 |            |
-| Violet       | 238 | 130 | 238 |            |
++ Read statement
++ Logic operators for flow control?
++ Built-In Math Operators: sqrt, int2float, float2int, abs, pow, neg, min, max, ceil, floor
+* Andy's Current Grammar
+
+For the grammar of the Andy Language, see: [[file:docs/grammar.md][grammar.md]]
 
 * C Backend Notes
 C Reference: https://en.cppreference.com/w/c.html
-  + Decided to try out a C Backend to maximize flexibility
   + Some backend tools to explore:
     - clang -Wall -Wextra -Wpedantic -Werror
     - explore: valgrind and ASan/UBSan
@@ -438,243 +117,3 @@ C Reference: https://en.cppreference.com/w/c.html
 * Debugging in SLIME
 Use the following if debugging code in scheme so lisp is not optimized...
 (declaim (optimize (debug 3) (safety 3) (speed 0) (compilation-speed 0)))
-* Project Structure
-.
-├── LICENSE
-├── README.md
-├── andy.asd
-├── img
-│   └── screenshot1.png
-├── inc
-│   ├── math.io
-│   └── io.wat
-├── package.lisp
-├── proj_struct.txt
-├── project-notes.org
-├── src
-│   ├── analyzer.lisp
-│   ├── ast.lisp
-│   ├── emitter.lisp
-│   ├── lexer.lisp
-│   ├── main.lisp
-│   ├── parser.lisp
-│   ├── builtin.lisp
-│   └── runtime.lisp
-└── examples
-    └── *.pl0
-* Project Ideas for Andylang
-** Networking Experiments for Andy Language Runtime
-
-*** Goal
-Learn BSD socket programming and implement networking primitives for the Andy programming language runtime (transpiles to C).
-
-Primary reference:
-https://beej.us/guide/bgnet/
-
-Target environment:
-- FreeBSD guest VM running under QEMU
-- SSH access from host
-- clang, make, sbcl, emacs-nox installed
-
-*** Phase 1: Basic socket programming inside FreeBSD VM
-
-**** Objective
-Verify basic TCP communication within a single machine.
-
-**** Tasks
-1. Write a TCP echo server in C
-   - socket()
-   - bind()
-   - listen()
-   - accept()
-   - recv()
-   - send()
-
-2. Write a TCP client in C
-   - socket()
-   - connect()
-   - send()
-   - recv()
-
-3. Run both inside the FreeBSD VM.
-
-4. Verify communication works.
-
-**** Success criteria
-- Client sends string
-- Server echoes string back
-
----
-
-*** Phase 2: Host ↔ Guest communication via QEMU port forwarding
-
-**** Objective
-Communicate between host OS and FreeBSD guest.
-
-**** QEMU configuration
-Add port forwarding:
-
--hostfwd=tcp::4000-:4000
-
-**** Tasks
-1. Run TCP server in guest on port 4000
-2. Connect from host:
-
-nc localhost 4000
-
-or:
-
-telnet localhost 4000
-
-**** Success criteria
-- Host connects successfully
-- Data flows both directions
-
----
-
-*** Phase 3: Guest ↔ Guest communication
-
-**** Objective
-Simulate real networked systems.
-
-**** Tasks
-1. Create two FreeBSD VMs
-2. Assign ports for communication
-3. Connect one VM to the other
-
-**** Success criteria
-- Independent machines communicate over TCP
-
----
-
-*** Phase 4: Build minimal networking runtime library
-
-**** Objective
-Provide abstraction layer for Andy language.
-
-**** Create runtime file
-
-andy_net.c
-
-Functions to implement:
-
-int andy_tcp_listen(int port);
-int andy_tcp_accept(int server_fd);
-int andy_tcp_connect(const char* host, int port);
-int andy_tcp_read(int fd, void* buf, int size);
-int andy_tcp_write(int fd, const void* buf, int size);
-int andy_tcp_close(int fd);
-
-**** Compile into runtime library
-
-clang -c andy_net.c
-ar rcs libandy_net.a andy_net.o
-
----
-
-*** Phase 5: Integrate into Andy transpiler
-
-**** Objective
-Expose networking primitives in language.
-
-**** Example target syntax
-
-server := tcp-listen(4000)
-conn := tcp-accept(server)
-msg := tcp-read(conn)
-tcp-write(conn, "hello")
-
-**** Compiler responsibility
-Emit calls to runtime library functions.
-
----
-
-*** Phase 6: Intermediate experiments
-
-**** Echo server in Andy
-Verify runtime integration.
-
-**** Remote command execution
-Client sends command string.
-Server executes and returns output.
-
-**** File transfer utility
-Transfer file contents over TCP.
-
-**** Remote REPL
-Run interpreter remotely over network.
-
----
-
-*** Phase 7: Advanced topics (later)
-
-**** Nonblocking sockets
-fcntl()
-O_NONBLOCK
-
-**** Multiplexing
-select()
-poll()
-
-**** Multiple simultaneous clients
-
-**** Simple HTTP server
-
----
-
-*** Notes
-
-BSD sockets API is portable across:
-
-- FreeBSD
-- OpenBSD
-- NetBSD
-- Linux
-- macOS
-
-This ensures Andy networking features remain portable.
-
-FreeBSD VM provides clean reference environment.
-
----
-
-*** Long-term goal
-
-Provide standard library module:
-
-import net
-
-conn := net.connect("host", port)
-net.write(conn, data)
-data := net.read(conn)
-net.close(conn)
-** Chip-8 Emulator
-* TODO - Bugs to Fix
-- Update stuff to add
-  + Double check the improved error messages    
-- AI check symantic analysis and parser [IN WORK ... fixing bugs...]
-- Warn if variable is declared, but never used
-- Using the length of the function stack to determine whether I'm
-  analyzing the main program or a function. That works for some program cases,
-  but fails for functions inside modules, because a module doesn't push the main
-  program's :int entry.  Make the function context explicit.
-- Decide whether every non-void function must return a value on every possible
-  execution path. If so, I'll eventually need a control-flow check.
-  1. A void function may reach its closing end without an explicit return.
-  2. A void function may use return; to exit early.
-  3. A non-void function must return a value of the declared type.
-  4. Every reachable execution path in a non-void function must eventually return a value.
-- Generate a test harness for FiveAM.
-- Update readme.md with new sample program, remove WAT, update project
-  structure, remove reference to ccl, update building project
-- Check build script to cause make to build runtime if the files have been
-  updated
-- Double check features added or to add in this document
-- Requirement includes a c compiler and make
-- Merge the git c-backend into main (or make c-backend the main)
-- Fix Type Checking
-  - Fix Missing checks on the kinds of symbols used as expressions and assignments.
-  - Fix Incomplete handling of write expressions and arrays.
-  - A module-analysis bug that will cause an error even for a valid module.  
-- Consider overloading string type to allow comparison operators
-  -- likely to be better handled with a string library

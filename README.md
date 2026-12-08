@@ -1,7 +1,9 @@
 # ANDY - Andy's PL/0+ Compiler Written in Common Lisp
 
-This project is an implementation of a **PL/0 compiler** written in **Common Lisp**.
-The goal is to study compiler construction by implementing and extending Wirth’s classic PL/0 language, while exploring modern backends such as **WebAssembly (WASM)**.
+This project is an implementation of a **ALGOL-like compiler** written in **Common Lisp**.
+The goal is to study compiler construction by implementing and extending Wirth’s
+classic PL/0 language into a fully functioning general purpose procedural
+programming language.
 
 ## About PL/0
 
@@ -33,8 +35,8 @@ The language has been updated with:
   - Basic floating point mathematical operations.
   - Simple terminal formatting commands.
 
-  The language is structured, procedural, strongly-typed, and generally algol-like.  It is
-  unintentionally evolving towards becomming more "c-like" in each new release.
+  The language is structured, procedural, strongly-typed, and generally
+  algol-like.  It is unintentionally evolving towards becomming more "c-like" in each new release.
   
 ### Example Program
 
@@ -71,22 +73,65 @@ end.
 
 ```text
 
-src/
-  main.lisp      ; Main program driver
-  ast.lisp       ; Abstract syntax tree (AST) definitions
-  lexer.lisp     ; Tokenizer for PL/0 source code
-  parser.lisp    ; Recursive-descent parser for PL/0 grammar
-  analyzer.lisp  : Symbol table generator and symantic checking
-  runtime.lisp   : Emit runtime functions to WAT output file
-  emitter.lisp   ; Code generator for IR / WASM
-  builtin.lisp   : Code emitter for built-in functions
+.
+├── README.md
+├── LICENSE
+├── project-notes.org
+├── package.lisp
+├── andy.asd
+├── build.sh
+├── docs
+│   ├── archive.org
+│   └── grammar.md
+├── editors
+│   └── emacs
+│       ├── andy-mode.el
+│       └── README.md
+├── examples
+│   ├── bmi
+│   ├── convert
+│   ├── craps
+│   ├── crapStats
+│   ├── fizzbuzz
+│   ├── orm
+│   └── pi
+├── img
+├── runtime
+│   ├── c
+│   │   ├── makefile
+│   │   ├── inc
+│   │   │   ├── andy.h
+│   │   │   ├── andy_arena.h
+│   │   │   ├── andy_console.h
+│   │   │   ├── andy_error.h
+│   │   │   ├── andy_io.h
+│   │   │   ├── andy_math.h
+│   │   │   ├── andy_random.h
+│   │   │   ├── andy_runtime.h
+│   │   │   ├── andy_types.h
+│   │   ├── pc
+│   │   │   ├── andy_runtime.pc
+│   │   │   └── andy_runtime.pc.in
+│   │   ├── src
+│   │   │   ├── andy_arena.c
+│   │   │   ├── andy_console.c
+│   │   │   ├── andy_error.c
+│   │   │   ├── andy_io.c
+│   │   │   ├── andy_math.c
+│   │   │   ├── andy_random.c
+│   │   │   ├── andy_runtime.c
+│   │   └── tests
+│   │       └── runtime_test.c
+└── src
+    ├── main.lisp
+    ├── ast.lisp
+    ├── builtin.lisp
+	├── lexer.lisp	
+    ├── parser.lisp
+	├── analyzer.lisp
+    ├── c-emitter.lisp
+    ├── runtime.lisp
 
-inc/
-  io.wat         : IO Runtime Functions in WAT format
-  math.wat       : Math Runtime Functions in WAT format
-
-exampless/
-  *.pl0          ; Example PL/0 programs for testing
 ```
 
 ## Getting Started
@@ -95,6 +140,7 @@ exampless/
 - Common Lisp implementation (tested with **SBCL** and **CCL**)
 - [Quicklisp](https://www.quicklisp.org/) package manager
 - [SLIME](https://common-lisp.net/project/slime/) for Emacs integration (recommended)
+- [CLANG](https://clang.llvm.org/) a c compiler 
 
 ### Building the Project
 
@@ -104,18 +150,30 @@ Clone the repository:
 git clone https://github.com/asuttles/andy.git
 cd andy
 ```
+
+Try out the compiler from CL REPL
+
 ```lisp
 (ql:quickload :andy)
-(andy.main:compile-source "examples/test1.pl0")
+(andy.main::compile-andy-to-c "./examples/convert/convert.andy")
 ```
+
+Build the andyc compiler
+```sh
+./build.sh
+```
+
+Compile andyc files
+```sh
+andyc -t c -o example example.c 
+```
+
 ## Example Output
-![PL/0+ -> WAT](./img/screenshot.png "Example Compilation")
+![ANDY -> C](./img/screenshot3.png "Example Compilation")
 
 ## References
 
 Niklaus Wirth, Algorithms + Data Structures = Programs, 1976
-
-The PL/0 Grammar
 
 ## More Information
 
